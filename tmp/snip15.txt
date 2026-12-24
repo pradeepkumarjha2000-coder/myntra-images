@@ -1,0 +1,125 @@
+/* Diving Deep - side bag (slide-in cart) with AJAX add to cart + Jelly Bra pack progress (24 Dec 2026).
+   Front-end only, not on cart / checkout pages. Undo: deactivate this snippet (Add to Cart then reloads the page as before). */
+add_action( 'wp_footer', function () {
+	if ( is_admin() || ! function_exists( 'is_cart' ) || is_cart() || is_checkout() ) return;
+	echo <<<'DDSC15'
+<style>
+#ddsc-ov{position:fixed;inset:0;background:rgba(7,18,38,.55);z-index:1000000;opacity:0;pointer-events:none;transition:opacity .25s}
+#ddsc{position:fixed;top:0;right:0;height:100%;width:420px;max-width:92vw;background:#fff;z-index:1000001;transform:translateX(105%);transition:transform .28s ease;display:flex;flex-direction:column;font-family:Poppins,Arial,sans-serif;color:#0b1f3a;box-shadow:-10px 0 40px rgba(7,18,38,.25)}
+html.ddsc-on #ddsc-ov{opacity:1;pointer-events:auto}
+html.ddsc-on #ddsc{transform:translateX(0)}
+html.ddsc-on,html.ddsc-on body{overflow:hidden}
+.ddsc-h{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;background:linear-gradient(135deg,#0b1f3a,#1565c0);color:#fff}
+.ddsc-h b{font:700 18px/1.2 'Baloo 2',Poppins,Arial,sans-serif}
+.ddsc-h button{background:rgba(255,255,255,.16);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer}
+.ddsc-b{flex:1;overflow-y:auto;padding:14px 16px 8px;-webkit-overflow-scrolling:touch}
+.ddsc-pk{border:1.5px solid #cfe0f5;border-radius:14px;background:#f7faff;padding:12px 12px 10px;margin:0 0 14px}
+.ddsc-pk p{margin:0 0 9px;font:600 13px/1.4 Poppins,Arial,sans-serif;color:#0b1f3a}
+.ddsc-pk p em{font-style:normal;color:#157347}
+.ddsc-bar{position:relative;height:8px;border-radius:99px;background:#dbe7f7;margin:0 4px}
+.ddsc-bar i{position:absolute;left:0;top:0;height:100%;border-radius:99px;background:linear-gradient(90deg,#1565c0,#157347);transition:width .35s}
+.ddsc-st{display:flex;justify-content:space-between;margin-top:7px;font:600 10.5px/1.25 Poppins,Arial,sans-serif;color:#8a96a8;text-align:center}
+.ddsc-st span{flex:1}.ddsc-st span:first-child{text-align:left}.ddsc-st span:last-child{text-align:right}
+.ddsc-st span.on{color:#157347}
+.ddsc-it{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid #e8eef7}
+.ddsc-it img{width:66px;height:82px;object-fit:cover;border-radius:10px;background:#f1f4f9;flex:none}
+.ddsc-in{flex:1;min-width:0}
+.ddsc-in b{display:block;font:600 13px/1.35 Poppins,Arial,sans-serif;color:#0b1f3a}
+.ddsc-in small{display:block;font:500 11.5px/1.4 Poppins,Arial,sans-serif;color:#51607a;margin-top:2px}
+.ddsc-in small.g{color:#157347;font-weight:600}
+.ddsc-r{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.ddsc-q{display:inline-flex;align-items:center;border:1.5px solid #cfe0f5;border-radius:99px;overflow:hidden}
+.ddsc-q button{width:30px;height:30px;border:none;background:#fff;color:#0b1f3a;font-size:17px;line-height:1;cursor:pointer}
+.ddsc-q span{min-width:26px;text-align:center;font:600 13px Poppins,Arial,sans-serif}
+.ddsc-p{font:700 15px 'Baloo 2',Poppins,Arial,sans-serif;color:#1565c0;white-space:nowrap}
+.ddsc-p s{font:500 11.5px Poppins,Arial,sans-serif;color:#8a96a8;margin-right:5px}
+.ddsc-x{background:none;border:none;color:#8a96a8;font:500 11.5px Poppins,Arial,sans-serif;text-decoration:underline;cursor:pointer;padding:0;margin-top:6px}
+.ddsc-ad{border:1.5px dashed #9fc0ea;border-radius:14px;padding:12px;margin:14px 0 6px;background:#fff}
+.ddsc-ad p{margin:0 0 8px;font:700 13.5px/1.3 'Baloo 2',Poppins,Arial,sans-serif;color:#0b1f3a}
+.ddsc-ad p span{display:block;font:500 11.5px/1.4 Poppins,Arial,sans-serif;color:#157347}
+.ddsc-cs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 9px}
+.ddsc-cs button{border:1.5px solid #cfe0f5;background:#fff;border-radius:99px;padding:6px 11px;font:600 11.5px Poppins,Arial,sans-serif;color:#0b1f3a;cursor:pointer}
+.ddsc-cs button.on{border-color:#1565c0;background:#e9f2ff}
+.ddsc-ar{display:flex;gap:8px}
+.ddsc-ar select{flex:1;border:1.5px solid #cfe0f5;border-radius:10px;padding:9px 10px;font:600 13px Poppins,Arial,sans-serif;color:#0b1f3a;background:#fff}
+.ddsc-ar button{border:none;border-radius:10px;padding:9px 16px;font:700 13px Poppins,Arial,sans-serif;color:#fff;background:#1565c0;cursor:pointer}
+.ddsc-f{padding:12px 16px 16px;border-top:1px solid #e3ecf8;background:#fff}
+.ddsc-f .t{display:flex;justify-content:space-between;font:700 16px 'Baloo 2',Poppins,Arial,sans-serif;color:#0b1f3a}
+.ddsc-f .s{font:600 12px Poppins,Arial,sans-serif;color:#157347;margin-top:2px}
+.ddsc-f .n{font:500 11.5px/1.45 Poppins,Arial,sans-serif;color:#51607a;margin:6px 0 10px}
+.ddsc-go{display:block;text-align:center;border-radius:12px;padding:14px;font:700 15px Poppins,Arial,sans-serif;color:#fff!important;text-decoration:none;background:linear-gradient(135deg,#ff9500,#f77f00)}
+.ddsc-ks{display:block;width:100%;margin-top:8px;background:none;border:none;font:600 12.5px Poppins,Arial,sans-serif;color:#1565c0;cursor:pointer;text-decoration:underline}
+.ddsc-e{text-align:center;padding:40px 10px;font:500 14px/1.6 Poppins,Arial,sans-serif;color:#51607a}
+.ddsc-e a{display:inline-block;margin-top:14px;border-radius:99px;padding:11px 22px;background:#1565c0;color:#fff!important;font-weight:700;text-decoration:none}
+.ddsc-ld{opacity:.5;pointer-events:none}
+.ddsc-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0b1f3a;color:#fff;border-radius:999px;padding:11px 20px;font:600 13px Poppins,Arial,sans-serif;z-index:1000002;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:88vw;text-align:center}
+</style>
+<script>
+(function(){
+if(window.__ddsc)return;window.__ddsc=1;
+var CK='/checkout/',JB='/product/jelly-bra/',JBV={'Skin':2886,'Coffee Tiger Print':2887,'Baby Pink Tiger Print':2888},SZ=['S','M','L','XL','2XL','3XL'];
+var nonce='',cart=null,busy=false,selCol='',selSize='';
+function q(s,r){return (r||document).querySelector(s)}
+function inr(n){return '\u20b9'+String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function num(v){var n=parseInt(v,10);return isNaN(n)?0:n}
+function toast(m){var t=document.createElement('div');t.className='ddsc-toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t)},2600)}
+function api(path,body){var o={credentials:'same-origin'};var u='/wp-json/wc/store/v1/'+path;if(body){o.method='POST';o.headers={'Content-Type':'application/json','Nonce':nonce};o.body=JSON.stringify(body)}else{u+='?_ddt='+Date.now()}
+return fetch(u,o).then(function(r){var n=r.headers.get('Nonce');if(n)nonce=n;return r.json()})}
+function isJB(it){return /jelly bra/i.test(it.name||'')}
+function attr(it,name){var v=it.variation||[];for(var i=0;i<v.length;i++){if(String(v[i].attribute).toLowerCase()===name)return v[i].value}return ''}
+function build(){if(q('#ddsc'))return;var ov=document.createElement('div');ov.id='ddsc-ov';var d=document.createElement('aside');d.id='ddsc';d.setAttribute('role','dialog');d.setAttribute('aria-label','Your bag');
+d.innerHTML='<div class="ddsc-h"><b>Your bag</b><button type="button" data-act="close" aria-label="Close">\u00d7</button></div><div class="ddsc-b"></div><div class="ddsc-f"></div>';
+document.body.appendChild(ov);document.body.appendChild(d);ov.addEventListener('click',close);
+d.addEventListener('click',onClick);d.addEventListener('change',function(e){if(e.target&&e.target.id==='ddsc-sz')selSize=e.target.value})}
+function open(refresh){build();document.documentElement.classList.add('ddsc-on');if(refresh||!cart)load()}
+function close(){document.documentElement.classList.remove('ddsc-on')}
+function badge(){if(!cart)return;var n=num(cart.items_count);var b=document.querySelectorAll('.cart-box .total-like');for(var i=0;i<b.length;i++)b[i].textContent=n}
+function load(){build();var b=q('#ddsc .ddsc-b');if(b&&!cart)b.innerHTML='<div class="ddsc-e">Loading your bag\u2026</div>';return api('cart').then(function(c){if(c&&c.items){cart=c;render()}}).catch(function(){})}
+function render(){build();badge();var b=q('#ddsc .ddsc-b'),f=q('#ddsc .ddsc-f'),h=q('#ddsc .ddsc-h b');if(!cart||!b)return;var its=cart.items||[];
+h.textContent='Your bag'+(its.length?' ('+num(cart.items_count)+')':'');
+if(!its.length){b.innerHTML='<div class="ddsc-e">Your bag is empty.<br>Find your new everyday favourite.<br><a href="'+JB+'">Shop Jelly Bra</a></div>';f.innerHTML='';return}
+var jb=0,save=0,html='',lastSz='';
+for(var i=0;i<its.length;i++){if(isJB(its[i])){jb+=num(its[i].quantity);lastSz=attr(its[i],'size')||lastSz}}
+if(jb>0){var w=jb>=3?100:(jb===2?62:24),msg=jb>=3?'<em>20% pack discount applied</em> on your Jelly Bras':(jb===2?'<em>10% pack discount applied.</em> Add 1 more Jelly Bra to make it <em>20% off</em> on all three':'Add 1 more Jelly Bra and <em>both get 10% off</em>');
+html+='<div class="ddsc-pk"><p>'+msg+'</p><div class="ddsc-bar"><i style="width:'+w+'%"></i></div><div class="ddsc-st"><span class="on">1 bra</span><span'+(jb>=2?' class="on"':'')+'>2 bras \u00b7 10% off</span><span'+(jb>=3?' class="on"':'')+'>3 bras \u00b7 20% off</span></div></div>'}
+for(var k=0;k<its.length;k++){var it=its[k],p=it.prices||{},unit=num(p.price),base=num(p.sale_price)||num(p.regular_price),qty=num(it.quantity),line=unit*qty,img=(it.images&&it.images[0])?(it.images[0].thumbnail||it.images[0].src):'';
+var va=[];for(var v=0;v<(it.variation||[]).length;v++)va.push(esc(it.variation[v].value));
+var disc=isJB(it)&&jb>=2;if(disc&&base>unit)save+=(base-unit)*qty;
+html+='<div class="ddsc-it">'+(img?'<img src="'+esc(img)+'" alt="" loading="lazy">':'')+'<div class="ddsc-in"><b>'+esc(String(it.name).split(' \u2013 ')[0])+'</b><small>'+va.join(' \u00b7 ')+'</small>'+(disc?'<small class="g">Pack offer: '+(jb>=3?'20':'10')+'% off</small>':'')+
+'<div class="ddsc-r"><span class="ddsc-q"><button type="button" data-act="dec" data-key="'+esc(it.key)+'" data-q="'+qty+'" aria-label="Less">\u2212</button><span>'+qty+'</span><button type="button" data-act="inc" data-key="'+esc(it.key)+'" data-q="'+qty+'" aria-label="More">+</button></span><span class="ddsc-p">'+(disc&&base>unit?'<s>'+inr(base*qty)+'</s>':'')+inr(line)+'</span></div>'+
+'<button type="button" class="ddsc-x" data-act="rm" data-key="'+esc(it.key)+'">Remove</button></div></div>'}
+if(jb>0&&jb<3){if(!selSize)selSize=lastSz;var cs='';for(var c in JBV){cs+='<button type="button" data-col="'+esc(c)+'"'+(selCol===c?' class="on"':'')+'>'+esc(c)+'</button>'}
+var so='<option value="">Size</option>';for(var s=0;s<SZ.length;s++){so+='<option value="'+SZ[s]+'"'+(selSize===SZ[s]?' selected':'')+'>'+SZ[s]+'</option>'}
+html+='<div class="ddsc-ad"><p>Add another Jelly Bra<span>'+(jb===1?'Unlocks 10% off on both':'Unlocks 20% off on all three')+'</span></p><div class="ddsc-cs">'+cs+'</div><div class="ddsc-ar"><select id="ddsc-sz" aria-label="Size">'+so+'</select><button type="button" data-act="add">+ Add</button></div></div>'}
+b.innerHTML=html;
+var sub=num(cart.totals&&cart.totals.total_items);
+f.innerHTML='<div class="t"><span>Subtotal</span><span>'+inr(sub)+'</span></div>'+(save>0?'<div class="s">You save '+inr(save)+' with the pack offer</div>':'')+'<div class="n">Free shipping on orders above \u20b9499 \u00b7 Pay online and get \u20b949 off \u00b7 Cash on Delivery available (\u20b9100 COD fee)</div><a class="ddsc-go" href="'+CK+'">Checkout securely \u2192</a><button type="button" class="ddsc-ks" data-act="close">Keep shopping</button>'}
+function lock(on){var b=q('#ddsc .ddsc-b');if(b){if(on)b.classList.add('ddsc-ld');else b.classList.remove('ddsc-ld')}}
+function upd(path,body){if(busy)return;busy=true;lock(true);var go=function(){return api(path,body)};(nonce?go():api('cart').then(go)).then(function(c){if(c&&c.items){cart=c;render()}else{toast((c&&c.message)?String(c.message).replace(/<[^>]+>/g,''):'Could not update the bag');load()}}).catch(function(){toast('Could not update the bag')}).then(function(){busy=false;lock(false)})}
+function pys(doc){try{var n=doc.getElementById('pys_late_event');if(!n||!window.fbq)return;var ev=JSON.parse(n.getAttribute('dir')||'{}'),fb=ev.facebook;if(!fb||!fb.name)return;var ids=fb.pixelIds||[];for(var i=0;i<ids.length;i++){window.fbq('trackSingle',ids[i],fb.name,fb.params||{},{eventID:fb.eventID})}}catch(e){}}
+function post(url,fd){return fetch(url,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.text()}).then(function(h){var doc=new DOMParser().parseFromString(h,'text/html');var er=doc.querySelector('.woocommerce-error');if(er){throw new Error(er.textContent.replace(/\s+/g,' ').trim().slice(0,140)||'Could not add to bag')}pys(doc);return true})}
+function quickAdd(){if(busy)return;if(!selCol){toast('Choose a colour');return}if(!selSize){toast('Choose a size');return}busy=true;lock(true);var fd=new FormData();fd.append('attribute_colour',selCol);fd.append('attribute_size',selSize);fd.append('quantity','1');fd.append('add-to-cart','2789');fd.append('product_id','2789');fd.append('variation_id',String(JBV[selCol]));
+post(JB,fd).then(function(){try{if(window.gtag)window.gtag('event','add_to_cart',{currency:'INR',value:999,items:[{item_id:'2789',item_name:'Diving Deep Jelly Bra',item_variant:selCol+' / '+selSize,price:999,quantity:1}]})}catch(e){}selCol='';return api('cart')}).then(function(c){if(c&&c.items){cart=c;render()}}).catch(function(e){toast(e&&e.message?e.message:'Could not add to bag')}).then(function(){busy=false;lock(false)})}
+function onClick(e){var t=e.target;if(!t||!t.getAttribute)return;var act=t.getAttribute('data-act'),col=t.getAttribute('data-col');
+if(col){selCol=col;var bs=document.querySelectorAll('#ddsc .ddsc-cs button');for(var i=0;i<bs.length;i++){if(bs[i].getAttribute('data-col')===col)bs[i].classList.add('on');else bs[i].classList.remove('on')}return}
+if(!act)return;if(act==='close'){close();return}if(act==='add'){quickAdd();return}
+var key=t.getAttribute('data-key'),qy=num(t.getAttribute('data-q'));
+if(act==='rm'||(act==='dec'&&qy<=1)){upd('cart/remove-item',{key:key});return}
+if(act==='inc'){upd('cart/update-item',{key:key,quantity:qy+1});return}
+if(act==='dec'){upd('cart/update-item',{key:key,quantity:qy-1})}}
+document.addEventListener('submit',function(e){var f=e.target;if(!f||!f.matches||!f.matches('form.cart'))return;if(f.querySelector('input[name=dd_buy_now]'))return;
+e.preventDefault();var v=f.querySelector('input[name=variation_id]');
+if(v&&(!v.value||v.value==='0')){toast('Please choose your colour and size first');var tb=q('table.variations');if(tb&&tb.scrollIntoView)tb.scrollIntoView({behavior:'smooth',block:'center'});return}
+if(busy)return;busy=true;var b=f.querySelector('button[type=submit]'),old=b?b.textContent:'';if(b){b.disabled=true;b.textContent='Adding\u2026'}
+var fd=new FormData(f);if(!fd.get('add-to-cart')){var pid=f.querySelector('[name=product_id]');if(pid)fd.append('add-to-cart',pid.value)}
+var sz=fd.get('attribute_size');if(sz)selSize=String(sz);selCol='';
+post(f.getAttribute('action')||location.href,fd).then(function(){cart=null;open(true);try{if(window.jQuery)window.jQuery(document.body).trigger('wc_fragment_refresh')}catch(x){}}).catch(function(er){toast(er&&er.message?er.message:'Could not add to bag')}).then(function(){busy=false;if(b){b.disabled=false;b.textContent=old}})},true);
+document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('.cart-box'):null;if(!a)return;e.preventDefault();e.stopPropagation();open(true)},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+window.ddSideBag={open:function(){open(true)},close:close};
+if(document.cookie.indexOf('woocommerce_items_in_cart')>-1){api('cart').then(function(c){if(c&&c.items){cart=c;badge()}}).catch(function(){})}
+})();
+</script>
+DDSC15;
+}, 30 );
