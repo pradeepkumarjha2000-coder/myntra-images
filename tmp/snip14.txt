@@ -1,0 +1,124 @@
+/* Diving Deep - Jelly Bra (2789): pack offer (2 = 10% off, 3 = 15% off) + product page trust blocks (24 Dec 2026).
+   Undo: deactivate this snippet. Nothing else depends on it. */
+
+/* ---------- 1. pack price in the cart: any 2 Jelly Bras 10% off, any 3 or more 15% off ---------- */
+add_action( 'woocommerce_before_calculate_totals', function ( $cart ) {
+	if ( is_admin() && ! defined( 'DOING_AJAX' ) ) return;
+	if ( ! is_object( $cart ) ) return;
+	$qty = 0;
+	foreach ( $cart->get_cart() as $item ) {
+		if ( 2789 === (int) $item['product_id'] ) $qty += (int) $item['quantity'];
+	}
+	$pct = $qty >= 3 ? 15 : ( $qty >= 2 ? 10 : 0 );
+	if ( ! $pct ) return;
+	foreach ( $cart->get_cart() as $item ) {
+		if ( 2789 !== (int) $item['product_id'] ) continue;
+		$pid  = ! empty( $item['variation_id'] ) ? (int) $item['variation_id'] : (int) $item['product_id'];
+		$prod = wc_get_product( $pid );
+		if ( ! $prod ) continue;
+		$base = (float) $prod->get_price();
+		if ( $base <= 0 ) continue;
+		$item['data']->set_price( round( $base * ( 100 - $pct ) / 100 ) );
+	}
+}, 20 );
+
+/* small label under the item name in cart / checkout so the lower price is explained */
+add_filter( 'woocommerce_get_item_data', function ( $data, $item ) {
+	if ( 2789 !== (int) $item['product_id'] || ! function_exists( 'WC' ) || ! WC()->cart ) return $data;
+	$qty = 0;
+	foreach ( WC()->cart->get_cart() as $it ) {
+		if ( 2789 === (int) $it['product_id'] ) $qty += (int) $it['quantity'];
+	}
+	if ( $qty >= 2 ) {
+		$data[] = array( 'key' => 'Pack offer', 'value' => ( $qty >= 3 ? '15% off (3 or more)' : '10% off (pack of 2)' ) );
+	}
+	return $data;
+}, 10, 2 );
+
+/* ---------- 2. product page blocks (JS inject - the page rebuilds its own DOM) ---------- */
+add_action( 'wp_footer', function () {
+	if ( ! function_exists( 'is_product' ) || ! is_product() || 2789 !== (int) get_the_ID() ) return;
+	echo <<<'DDX14'
+<style>
+#ddx-t1{display:inline-flex;align-items:center;gap:6px;background:#e8f5ee;color:#0f5132;border-radius:999px;padding:5px 12px;margin:6px 0 4px;font:600 12.5px/1.2 Poppins,Arial,sans-serif}
+#ddx-pack{border:1.5px solid #cfe0f5;border-radius:14px;padding:12px;margin:12px 0 14px;background:#f7faff;font-family:Poppins,Arial,sans-serif}
+.ddx-pt{font:700 14.5px/1.3 'Baloo 2',Poppins,Arial,sans-serif;color:#0b1f3a;margin:0 0 9px}
+.ddx-pt span{font:500 12px Poppins,Arial,sans-serif;color:#157347;margin-left:6px}
+.ddx-po{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;border:1.5px solid #cfe0f5;border-radius:11px;background:#fff;padding:11px 12px;margin:0 0 8px;cursor:pointer}
+.ddx-po.on{border-color:#1565c0;background:#e9f2ff;box-shadow:0 0 0 1px #1565c0 inset}
+.ddx-po b{font:700 14px Poppins,Arial,sans-serif;color:#0b1f3a}
+.ddx-po small{display:block;font:600 11.5px Poppins,Arial,sans-serif;color:#157347;margin-top:2px}
+.ddx-po .ddx-pp{font:700 16px 'Baloo 2',Poppins,Arial,sans-serif;color:#1565c0;white-space:nowrap}
+.ddx-po .ddx-pp s{display:block;font:500 11.5px Poppins,Arial,sans-serif;color:#8a96a8;text-align:right}
+.ddx-tag{position:absolute;top:-9px;right:12px;background:#f77f00;color:#fff;border-radius:6px;padding:2px 8px;font:700 10px Poppins,Arial,sans-serif;letter-spacing:.3px}
+.ddx-pn{font:500 11.5px/1.45 Poppins,Arial,sans-serif;color:#51607a;margin-top:2px}
+#ddx-t2{margin:10px 0 4px;font-family:Poppins,Arial,sans-serif}
+#ddx-t2 .ddx-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#ddx-t2 .ddx-row span{background:#f4f8ff;border:1px solid #dbe7f7;border-radius:9px;padding:8px 9px;font:600 12px/1.25 Poppins,Arial,sans-serif;color:#0b1f3a}
+#ddx-t2 .ddx-lv{margin-top:8px;text-align:center;font:600 12.5px Poppins,Arial,sans-serif;color:#0f5132}
+#ddx-more{max-width:1100px;margin:26px auto 10px;padding:0 14px;font-family:Poppins,Arial,sans-serif;color:#1c1c28}
+#ddx-more h2{font:700 22px/1.25 'Baloo 2',Poppins,Arial,sans-serif;color:#0b1f3a;margin:26px 0 12px;text-align:center}
+#ddx-vid{max-width:340px;margin:0 auto;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 8px 26px rgba(11,31,58,.18)}
+#ddx-vid video{display:block;width:100%;height:auto;max-height:560px}
+.ddx-cmp{width:100%;border-collapse:separate;border-spacing:0;border:1.5px solid #cfe0f5;border-radius:14px;overflow:hidden;font-size:13px}
+.ddx-cmp th,.ddx-cmp td{padding:10px 9px;border-bottom:1px solid #e3ecf8;text-align:left;vertical-align:top;line-height:1.35}
+.ddx-cmp tr:last-child td{border-bottom:none}
+.ddx-cmp th{background:#0b1f3a;color:#fff;font-weight:600;font-size:12.5px}
+.ddx-cmp th.ddx-us,.ddx-cmp td.ddx-us{background:#e9f2ff;color:#0b1f3a;font-weight:600}
+.ddx-cmp th.ddx-us{background:#1565c0;color:#fff}
+.ddx-cmp td:first-child{font-weight:600;color:#51607a;width:26%}
+#ddx-join{background:linear-gradient(135deg,#0b1f3a,#1565c0);border-radius:16px;padding:20px 16px;margin:26px 0 0;text-align:center;color:#fff}
+#ddx-join b{display:block;font:700 22px/1.2 'Baloo 2',Poppins,Arial,sans-serif}
+#ddx-join span{display:block;font:500 13px/1.5 Poppins,Arial,sans-serif;opacity:.92;margin-top:6px}
+#ddx-join a{display:inline-block;margin-top:12px;background:#fff;color:#0b1f3a;border-radius:999px;padding:9px 20px;font:700 13px Poppins,Arial,sans-serif;text-decoration:none}
+#ddx-faq details{border:1.5px solid #dbe7f7;border-radius:12px;padding:0 14px;margin:0 0 8px;background:#fff}
+#ddx-faq summary{cursor:pointer;padding:13px 0;font:600 14px/1.35 Poppins,Arial,sans-serif;color:#0b1f3a}
+#ddx-faq p{margin:0 0 13px;font:400 13.5px/1.6 Poppins,Arial,sans-serif;color:#394a63}
+.woocommerce-tabs #tab-reviews{display:block!important}
+.woocommerce-tabs ul.tabs li.reviews_tab{display:none!important}
+@media(max-width:760px){#ddx-more h2{font-size:19px}.ddx-cmp{font-size:12.5px}}
+</style>
+<script>
+(function(){
+var BASE=999;
+function q(s){return document.querySelector(s)}
+function inr(n){return '\u20b9'+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+function basePrice(){var a=q('p.price ins .amount')||q('p.price .amount');if(a){var n=parseInt(a.textContent.replace(/[^0-9]/g,''),10);if(n>0&&n<100000)BASE=n}}
+function opt(n,t,p,full,s,tag){return '<div class="ddx-po'+(n===1?' on':'')+'" data-q="'+n+'">'+(tag?'<i class="ddx-tag">'+tag+'</i>':'')+'<div><b>'+t+'</b>'+(s?'<small>'+s+'</small>':'')+'</div><div class="ddx-pp">'+p+(full?'<s>'+full+'</s>':'')+'</div></div>'}
+function setQ(n){var i=q('form.cart input[name=quantity]');if(i&&String(i.value)!==String(n)){i.value=n;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))}mark(n)}
+function mark(n){var os=document.querySelectorAll('.ddx-po');for(var k=0;k<os.length;k++){var v=parseInt(os[k].getAttribute('data-q'),10);if((n>=3?3:n)===v)os[k].classList.add('on');else os[k].classList.remove('on')}}
+function t1(){if(q('#ddx-t1'))return;var h=q('h1.dd-title')||q('h1');if(!h||!h.parentNode)return;var d=document.createElement('div');d.id='ddx-t1';d.innerHTML='\u2713 2,00,000+ women trust Diving Deep';h.parentNode.insertBefore(d,h.nextSibling)}
+function pack(){if(q('#ddx-pack'))return;var f=q('form.cart');if(!f)return;var w=f.querySelector('.single_variation_wrap');if(!w)return;basePrice();
+var p2=Math.round(BASE*0.9)*2,p3=Math.round(BASE*0.85)*3;var d=document.createElement('div');d.id='ddx-pack';
+d.innerHTML='<div class="ddx-pt">Choose your pack<span>Buy more, save more</span></div>'+opt(1,'1 Bra',inr(BASE),'','','')+opt(2,'2 Bras',inr(p2),inr(BASE*2),'Save '+inr(BASE*2-p2)+' \u00b7 10% off','MOST POPULAR')+opt(3,'3 Bras',inr(p3),inr(BASE*3),'Save '+inr(BASE*3-p3)+' \u00b7 15% off','BEST VALUE')+'<div class="ddx-pn">Want different colours or sizes? Add each one to the cart \u2014 the pack price applies automatically on any 2 or 3 Jelly Bras.</div>';
+f.insertBefore(d,w);
+d.addEventListener('click',function(e){var o=e.target.closest?e.target.closest('.ddx-po'):null;if(!o)return;setQ(parseInt(o.getAttribute('data-q'),10))})}
+function sync(){var i=q('form.cart input[name=quantity]');if(!i||!q('#ddx-pack'))return;var n=parseInt(i.value,10)||1;mark(n)}
+function t2(){if(q('#ddx-t2'))return;var a=q('.dd-pp-pay')||q('form.cart');if(!a||!a.parentNode)return;var d=document.createElement('div');d.id='ddx-t2';
+d.innerHTML='<div class="ddx-row"><span>\ud83d\ude9a Free shipping</span><span>\ud83d\udcb5 COD \u00b7 no advance</span><span>\u21a9\ufe0f 7-day return &amp; exchange</span><span>\ud83d\udce6 Discreet packaging</span></div><div class="ddx-lv">\u2605 Loved by 2,00,000+ women across India</div>';
+a.parentNode.insertBefore(d,a.nextSibling)}
+function more(){if(q('#ddx-more'))return;var tb=q('.woocommerce-tabs');if(!tb||!tb.parentNode)return;var m=document.createElement('div');m.id='ddx-more';
+m.innerHTML='<h2 id="ddx-vh" style="display:none">See it in action</h2><div id="ddx-vid" style="display:none"></div>'+
+'<h2>Regular bra vs Diving Deep Jelly Bra</h2><table class="ddx-cmp"><tr><th></th><th>Regular underwire bra</th><th class="ddx-us">Diving Deep Jelly Bra</th></tr>'+
+'<tr><td>Support</td><td>Metal underwire</td><td class="ddx-us">\u2713 No wire \u2014 soft jelly strips give the lift</td></tr>'+
+'<tr><td>Long hours</td><td>Wire can poke and leave marks</td><td class="ddx-us">\u2713 Nothing to poke or dig in</td></tr>'+
+'<tr><td>Under clothes</td><td>Seams and edges can show</td><td class="ddx-us">\u2713 Seamless, smooth under fitted tops</td></tr>'+
+'<tr><td>Feel</td><td>Structured and stiff</td><td class="ddx-us">\u2713 Soft and stretchy like a bralette</td></tr></table>'+
+'<div id="ddx-join"><b>Join 2,00,000+ happy women</b><span>Diving Deep is rated 4.4\u2605 by 20,000+ buyers on Amazon, Flipkart &amp; Myntra.</span><a href="#reviews">Read customer reviews \u2193</a></div>'+
+'<h2>Frequently asked questions</h2><div id="ddx-faq">'+
+'<details><summary>Is it really wire-free?</summary><p>Yes. There is no underwire at all \u2014 soft jelly strips inside the cup give the lift, so there is nothing to poke or dig in.</p></details>'+
+'<details><summary>Which size should I pick?</summary><p>Use \u201cFind your size\u201d above: choose the band and cup you already wear and your size is selected for you. Between two sizes? Choose the smaller one.</p></details>'+
+'<details><summary>Is Cash on Delivery available?</summary><p>Yes \u2014 across India, with no advance. Prefer to pay online? You save \u20b9100 instantly with UPI, cards or net banking.</p></details>'+
+'<details><summary>Can I return or exchange it?</summary><p>Yes. Return or exchange within 7 days of delivery if the bra is unused, unwashed and in its original packaging. Message us on WhatsApp at +91 7061097619.</p></details>'+
+'<details><summary>How fast is delivery?</summary><p>Orders are dispatched in 1\u20132 days and usually arrive in 3\u20137 days. Shipping is free, and the parcel comes in discreet packaging.</p></details>'+
+'<details><summary>Can I buy two in different colours?</summary><p>Yes. Add each colour or size to the cart \u2014 any 2 Jelly Bras get 10% off and any 3 get 15% off automatically.</p></details></div>';
+tb.parentNode.insertBefore(m,tb);
+var ja=m.querySelector('#ddx-join a');if(ja)ja.addEventListener('click',function(e){var r=q('#reviews');if(r){e.preventDefault();r.scrollIntoView({behavior:'smooth',block:'start'})}})}
+function vid(){var box=q('#ddx-vid');if(!box||box.getAttribute('data-ok'))return;var v=q('#tab-description video');if(!v)return;var p=v.parentNode;box.appendChild(v);box.style.display='block';var h=q('#ddx-vh');if(h)h.style.display='block';box.setAttribute('data-ok','1');if(p&&p.tagName==='P'&&!p.textContent.replace(/\s/g,'').length&&!p.querySelector('img'))p.style.display='none'}
+function run(){try{t1();pack();sync();t2();more();vid()}catch(e){}}
+var n=0;var iv=setInterval(function(){run();if(++n>80)clearInterval(iv)},700);run();
+document.addEventListener('change',function(){setTimeout(run,60)});document.addEventListener('click',function(){setTimeout(run,300)});
+})();
+</script>
+DDX14;
+}, 26 );
